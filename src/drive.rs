@@ -242,6 +242,20 @@ impl Drive {
         self.list(&format!("'{}' in parents and mimeType!='{FOLDER}' and trashed=false", quote(folder)))
     }
 
+    /// Name and email of the signed-in account.
+    pub fn account(&self) -> Result<(String, String), String> {
+        let v: Value = ureq::get("https://www.googleapis.com/drive/v3/about")
+            .header("Authorization", &self.auth)
+            .query("fields", "user(displayName,emailAddress)")
+            .call()
+            .map_err(net)?
+            .body_mut()
+            .read_json()
+            .map_err(net)?;
+        let get = |k: &str| v["user"][k].as_str().unwrap_or_default().to_string();
+        Ok((get("displayName"), get("emailAddress")))
+    }
+
     pub fn download(&self, id: &str) -> Result<Vec<u8>, String> {
         ureq::get(&format!("{FILES}/{}", encode(id)))
             .header("Authorization", &self.auth)

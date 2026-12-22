@@ -47,6 +47,7 @@ pub enum Msg {
     Versions(String, Vec<Version>),
     Ready(Box<Plan>),
     LoggedIn,
+    Account(String, String),
     Info(String),
     Error(String),
     Done,
@@ -62,6 +63,8 @@ pub struct App {
     /// What the single background job is doing, if any.
     pub busy: Option<&'static str>,
     pub connected: bool,
+    /// Signed-in Google account: name and email.
+    pub account: Option<(String, String)>,
     pub covers: HashMap<u64, Option<TextureHandle>>,
     pub restore_local: bool,
     pub folders: Vec<(String, Source)>,
@@ -171,6 +174,7 @@ impl App {
             progress: HashMap::new(),
             busy: None,
             connected: store::load_token().is_some(),
+            account: None,
             covers: HashMap::new(),
             restore_local: false,
             folders: Vec::new(),
@@ -186,6 +190,7 @@ impl App {
             cover_tx,
         };
         app.scan(false);
+        app.fetch_account();
         app
     }
 
@@ -333,6 +338,21 @@ impl App {
         });
     }
 
+    /// Separate from `job` so it never blocks a scan or backup. Failing just leaves the name hidden.
+    pub fn fetch_account(&self) {
+        if !self.connected {
+            return;
+        }
+        let (id, secret) = (self.config.client_id.clone(), self.config.client_secret.clone());
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            if let Ok((name, email)) = Drive::connect(&id, &secret).and_then(|d| d.account()) {
+                let _ = tx.send(Msg::Account(name, email));
+                ctx.request_repaint();
+            }
+        });
+    }
+
     pub fn say(&mut self, text: impl Into<String>, error: bool) {
         self.toast = Some((text.into(), error, Instant::now()));
     }
@@ -378,6 +398,12 @@ impl App {
                 Msg::LoggedIn => {
                     self.connected = true;
                     self.say("Google Drive terhubung!", false);
+                    self.fetch_account();
+                }
+                Msg::Account(n, e) => {
+                    if self.connected {
+                        self.account = Some((n, e));
+                    }
                 }
                 Msg::Info(s) => self.say(s, false),
                 Msg::Error(s) => self.say(s, true),

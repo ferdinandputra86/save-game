@@ -81,9 +81,13 @@ impl App {
             ui.label(RichText::new("Hubungkan Google Drive").size(19.0).strong());
             if self.connected {
                 ui.label(RichText::new("Drive sudah terhubung. Backup berikutnya langsung diupload.").color(GOOD));
+                if let Some((name, email)) = &self.account {
+                    ui.label(format!("Masuk sebagai {name} ({email})"));
+                }
                 if ui.add_enabled(idle, egui::Button::new("Putuskan")).clicked() {
                     store::delete_token();
                     self.connected = false;
+                    self.account = None;
                 }
                 return;
             }

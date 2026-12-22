@@ -52,6 +52,11 @@ impl App {
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             let (text, color) = if self.connected { ("● Drive terhubung", GOOD) } else { ("● Drive belum terhubung", WARN) };
             ui.label(RichText::new(text).color(color));
+            if let Some((name, email)) = &self.account {
+                // bottom_up layout: added after the status, so it appears above it.
+                ui.add(egui::Label::new(RichText::new(email).small().color(MUTED)).truncate());
+                ui.add(egui::Label::new(RichText::new(name).strong()).truncate());
+            }
             if let Some(b) = self.busy {
                 ui.horizontal(|ui| {
                     ui.spinner();
