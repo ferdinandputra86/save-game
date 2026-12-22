@@ -1,0 +1,9 @@
+target/
+*.exe
+
+# Login Google dan data pribadi: jangan pernah di-commit
+client_secret*.json
+credentials*.json
+token.bin
+config.json
+*.zip
